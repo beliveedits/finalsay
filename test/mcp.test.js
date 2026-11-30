@@ -52,6 +52,14 @@ test('MCP: handshake, tool list, and every write tool is a proposal', async () =
     assert.ok(!names.includes('finalsay_lead_context'), 'email text is not offered unless the owner turns it on');
     tools.filter((t) => t.name.includes('propose')).forEach((t) => assert.match(t.description, /QUEUES a suggestion.*person must approve/));
     assert.ok(!names.some((n) => /apply|update|delete|send|set_/.test(n)), 'no tool applies, deletes or sends');
+    tools.forEach((t) => {
+      assert.deepEqual(Object.keys(t.annotations).sort(), ['destructiveHint', 'idempotentHint', 'openWorldHint', 'readOnlyHint'], t.name + ' declares all four hints');
+      Object.values(t.annotations).forEach((v) => assert.equal(typeof v, 'boolean'));
+      assert.equal(t.annotations.destructiveHint, false, t.name + ' destroys nothing');
+      assert.equal(t.annotations.openWorldHint, false, t.name + ' only talks to the owner\'s own web app');
+    });
+    tools.filter((t) => !t.name.includes('propose')).forEach((t) => assert.deepEqual([t.annotations.readOnlyHint, t.annotations.idempotentHint], [true, true], t.name + ' is a read'));
+    tools.filter((t) => t.name.includes('propose')).forEach((t) => assert.deepEqual([t.annotations.readOnlyHint, t.annotations.idempotentHint], [false, false], t.name + ' queues a new row each call'));
 
     const res = await mcp.rpc('tools/call', { name: 'finalsay_propose_stage_change', arguments: { lead_id: 'L-0001', stage: 'Talking', reason: 'They replied' } });
     assert.equal(res.result.isError, false);
@@ -96,8 +104,10 @@ test('MCP: the thread tool appears only when FINALSAY_ALLOW_THREADS=1', async ()
   const sheet = await fakeSheet((j) => ({ ok: true, action: j.action }));
   const mcp = startMcp({ FINALSAY_URL: sheet.url, FINALSAY_API_TOKEN: 'tok', FINALSAY_TEST_ANY_URL: '1', FINALSAY_ALLOW_THREADS: '1' });
   try {
-    const names = (await mcp.rpc('tools/list')).result.tools.map((t) => t.name);
+    const listed = (await mcp.rpc('tools/list')).result.tools;
+    const names = listed.map((t) => t.name);
     assert.ok(names.includes('finalsay_lead_context'));
+    assert.deepEqual(listed.find((t) => t.name === 'finalsay_lead_context').annotations, { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false });
     const r = await mcp.rpc('tools/call', { name: 'finalsay_lead_context', arguments: { lead_id: 'L-0001' } });
     assert.equal(JSON.parse(r.result.content[0].text).action, 'context');
   } finally { await mcp.stop(); sheet.server.close(); }
