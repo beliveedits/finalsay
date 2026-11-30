@@ -28,6 +28,7 @@ First complete build and first public release. It has been run once on one perso
 - 127 tests against Node stand-ins for the Google services.
 - Brand kit: name research, logo set, tokens, brand guide.
 - Board look: dark glass with glowing gradients (lime, pink, violet), a light strip for today's numbers, and an "Answer first" card.
+- MCP tool hints: every tool in `mcp/server.js` now declares `readOnlyHint`, `destructiveHint`, `idempotentHint` and `openWorldHint`, so an assistant can tell the read tools from the propose tools before it calls them. The existing MCP tests check them.
 
 ### Changed from the first core file
 
