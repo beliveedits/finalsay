@@ -29,6 +29,8 @@ So the connector keeps the same rule as the rest of Finalsay. The assistant prop
 
 The server checks arguments and passes only the fields each proposal type may carry. The Sheet validates everything again.
 
+Each tool also tells the assistant what kind of call it is, with the four MCP tool hints. The read tools (`finalsay_today`, `finalsay_leads`, `finalsay_approvals`, `finalsay_lead_context`) are read-only and idempotent. The propose tools are not read-only, because each call adds a row to the Approvals tab. They are not destructive, because they change and delete nothing that exists, and not idempotent, because calling one twice queues two suggestions. No tool is open-world: every call goes only to your own Finalsay web app.
+
 ## Should the assistant see email text?
 
 By default it does not. Turning on `finalsay_lead_context` sends the text of your clients' emails to the company that runs the assistant, and puts untrusted text into the assistant's context. Suggestions will be better informed. Decide per client whether that is acceptable. The local AI page gives you the same help without the text leaving your computer.
